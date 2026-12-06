@@ -83,4 +83,43 @@ bool parse_udp(const parsed_ipv4_t *ipv4, size_t total_frame_len, parsed_udp_t *
 }
 
 
+//pour le parseur de DNS, on a besoin du payload de l'application UDP et de sa taille pour extraire le nom de domaine de la requête DNS.
+bool parse_dns_query_name(const uint8_t *app_payload, size_t app_payload_len,
+                          char *out_domain, size_t out_cap)
+{
+    if (app_payload == NULL || out_domain == NULL || out_cap < 2 || app_payload_len <= 12) {
+        return false;
+    }
+
+    size_t offset = 12;
+    size_t domain_len = 0;
+    bool found_terminator = false;
+
+    while (offset < app_payload_len) {
+        uint8_t label_len = app_payload[offset];
+        if (label_len == 0) {
+            found_terminator = true;
+            break;
+        }
+        if (label_len > 63 || offset + 1 + (size_t)label_len > app_payload_len) {
+            return false;
+        }
+        if (domain_len + (size_t)label_len + 2 > out_cap) {
+            return false;
+        }
+
+        memcpy(out_domain + domain_len, app_payload + offset + 1, label_len);
+        domain_len += label_len;
+        out_domain[domain_len++] = '.';
+        offset += 1 + (size_t)label_len;
+    }
+
+    if (!found_terminator || domain_len == 0) {
+        out_domain[0] = '\0';
+        return false;
+    }
+
+    out_domain[domain_len - 1] = '\0';
+    return true;
+}
 
