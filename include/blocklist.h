@@ -31,10 +31,10 @@ typedef struct {
 
 } blocklist_t;
 
-bool blocklist_create ();
-bool blocklist_add ();
-bool blocklist_check();
-bool blocklist_destroy();
+blocklist_t *blocklist_create (size_t bucket_count);
+bool blocklist_add (blocklist_t *list, const char *target,block_category_t cat);
+bool blocklist_check(const blocklist_t *list, const char *domain, block_category_t *out_cat);
+bool blocklist_destroy(blocklist_t *list);
 
 
 
